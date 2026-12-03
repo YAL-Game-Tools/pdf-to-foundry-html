@@ -1,6 +1,5 @@
 // If absolute URL from the remote server is provided, configure the CORS
 // header on that server.
-var url = 'test/PZO14006-BX Dawn of the Frogs.pdf';
 
 // Loaded via <script> tag, create shortcut to access PDF.js exports.
 const { pdfjsLib } = globalThis;
@@ -14,6 +13,15 @@ let pdf = null, page = null;
 const preview = document.getElementById("preview");
 function readPage(pdf, page, txt, canvas, ctx, scale, first) {
 	window.hxReadPage(pdf, page, txt, canvas, ctx, scale, first, preview);
+}
+
+let saveBlob_url = null;
+function saveBlob(blob, name) {
+	let a = document.getElementById("extract-image-download");
+	if (saveBlob_url) URL.revokeObjectURL(saveBlob_url);
+	a.href = saveBlob_url = URL.createObjectURL(blob);
+	a.download = name;
+	a.click();
 }
 
 let readingPageImages = false;
@@ -66,6 +74,18 @@ async function readPageImages() {
 		} else if (pdfImage.bitmap) {
 			ctx.drawImage(pdfImage.bitmap, 0, 0);
 		}
+		//
+		canvas.addEventListener("click", _ => {
+			let format = document.getElementById("extract-image-format").value;
+			let quality = document.getElementById("extract-image-quality").valueAsNumber;
+			function then(blob) {
+				saveBlob(blob, id + "." + format);
+			}
+			let mime = "image/" + format;
+			if (isFinite(quality)) {
+				canvas.toBlob(then, mime, quality / 100);
+			} else canvas.toBlob(then, mime);
+		});
 		//
 		var slot = document.createElement("div");
 		slot.classList.add("slot");
@@ -259,7 +279,7 @@ function loadPDF(params) {
 }
 if (location.hostname == "localhost") {
 	loadPDF({
-		url: "test/PZO14006-BX Dawn of the Frogs.pdf"
+		url: "test/test.pdf"
 	});
 }
 const filePicker = document.getElementById("file-picker");
