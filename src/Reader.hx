@@ -88,11 +88,11 @@ class Reader {
 			for (label in textContent.items.map(convertLabel)) {
 				if (label.x < pageWidth * 0.4) {
 					twoCol[0].push(label);
-				} else twoCol[0].push(label);
+				} else twoCol[1].push(label);
 				if (canThreeCol) {
 					if (label.x < pageWidth * 0.3) {
 						threeCol[0].push(label);
-					} else if (label.x < pageWidth * 0.7) {
+					} else if (label.x < pageWidth * 0.5) {
 						threeCol[1].push(label);
 					} else threeCol[2].push(label);
 				}
@@ -109,20 +109,26 @@ class Reader {
 			}
 			var twoPos = twoCol.map(findMostCommonX);
 			var threePos = threeCol.map(findMostCommonX);
-			var leftPos = findMostCommonX(leftLabels);
-			var rightPos = findMostCommonX(rightLabels);
 			var columnCount:SelectElement = cast document.getElementById("edge-column-count");
-			if (leftPos != null && rightPos != null) {
-				columnCount.value = "2";
-				var left = leftPos - 1;
-				var center = rightPos - 1;
-				var diff = center - left;
-				var right = left + diff * 2;
+			if (canThreeCol && threePos[0] != null && threePos[1] != null && threePos[2] != null) {
+				columnCount.value = "3";
+				var left = threePos[0] - 1;
+				var midLeft = threePos[1] - 1;
+				var midRight = threePos[2] - 1;
+				var diff = Math.min(midLeft - left, midRight - midLeft);
+				var right = midRight + diff;
 				setEdgeValue("left", left / pageWidth);
 				setEdgeValue("right", 1 - right / pageWidth);
-			} else if (leftPos != null) {
+			} else if (twoPos[0] != null && twoPos[1] != null) {
+				columnCount.value = "2";
+				var left = twoPos[0] - 1;
+				var center = twoPos[1] - 1;
+				var right = center + (center - left);
+				setEdgeValue("left", left / pageWidth);
+				setEdgeValue("right", 1 - right / pageWidth);
+			} else if (twoPos[0] != null) {
 				columnCount.value = "1";
-				setEdgeValue("left", (leftPos - 1) / pageWidth);
+				setEdgeValue("left", (twoPos[0] - 1) / pageWidth);
 				setEdgeValue("right", 0);
 			}
 		}
