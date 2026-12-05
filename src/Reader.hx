@@ -198,7 +198,8 @@ class Reader {
 				var text = label.text.trim();
 				if (text == "") continue;
 				//
-				var isHeader = label.height > commonHeight;
+				var sameLine = label.y == lastY;
+				var isHeader = label.height > commonHeight && !sameLine;
 				var isCommon = label.font == commonFont;
 				var font = fontProps[label.font];
 				var isBold = font?.bold;
@@ -206,7 +207,6 @@ class Reader {
 				// hopefully just inline formatting!
 				if ((isBold || isItalic && !isHeader)) isCommon = true;
 				//
-				var sameLine = label.y == lastY;
 				var isIndented:Bool = sameLine ? null : label.x > commonX;
 				
 				// new paragraph?
