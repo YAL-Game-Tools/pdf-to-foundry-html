@@ -24,10 +24,25 @@ function saveBlob(blob, name) {
 	a.click();
 }
 
+const appStateSpan = document.getElementById("app-state");
+function setAppState(text, title) {
+	appStateSpan.innerText = text;
+	if (title) {
+		appStateSpan.title = title;
+	} else appStateSpan.removeAttribute("title");
+}
+function setAppStateDone(text) {
+	setAppState(text);
+	setTimeout(() => {
+		setAppState("");
+	}, 1000);
+}
+
 let readingPageImages = false;
 const pageImageDiv = document.getElementById("page-images");
 async function readPageImages() {
 	readingPageImages = true;
+	setAppState("Reading images...");
 	let ops = await page.getOperatorList();
 	readingPageImages = false;
 	
@@ -112,6 +127,7 @@ async function readPageImages() {
 			addImage(args[0], null);
 		}
 	}
+	setAppStateDone("Done!");
 }
 var showImagesButton = document.getElementById("show-images");
 showImagesButton.addEventListener("click", e => {
@@ -151,12 +167,12 @@ async function loadPage() {
 	}
 	if (trouble) return;
 	//
+	setAppState("Reading page...");
 	let txt = await page.getTextContent();
 	lastTextContent = txt;
 	window.pdf = pdf;
 	window.pdfPage = page;
 	window.pdfText = txt;
-	console.log('Page loaded');
 	
 	let scale = parseFloat(pageScaleField.value);
 	if (isNaN(scale)) scale = 100;
@@ -178,12 +194,13 @@ async function loadPage() {
 		viewport: viewport
 	};
 	pageImageDiv.innerHTML = "";
+	setAppState("Drawing page...");
 	var renderTask = page.render(renderContext);
 	renderTask.promise.then(() => {
 		copyCanvas.width = canvas.width;
 		copyCanvas.height = canvas.height;
 		copyContext.drawImage(canvas, 0, 0);
-		console.log('Page rendered');
+		setAppStateDone("Drawn!");
 		readPage(pdf, page, txt, canvas, context, scale, true);
 	});
 }
@@ -259,11 +276,12 @@ window.pdfHelper = {
 	});
 })();
 
-
 function loadPDF(params) {
 	let withImages = document.getElementById("extract-images").checked;
 	if (withImages) params.isOffscreenCanvasSupported = false;
+	setAppState("Reading PDF...");
 	pdfjsLib.getDocument(params).promise.then(async(_pdf) => {
+		setAppStateDone("Loaded!");
 		showImagesButton.disabled = !withImages;
 		pdf = _pdf;
 		console.log('PDF loaded');
@@ -275,6 +293,7 @@ function loadPDF(params) {
 	}, function (reason) {
 		// PDF loading error
 		console.error(reason);
+		setAppState("Error!", "" + reason);
 	});
 }
 if (location.hostname == "localhost") {
@@ -286,6 +305,7 @@ const filePicker = document.getElementById("file-picker");
 filePicker.addEventListener("change", async (e) => {
 	const file = filePicker.files[0];
 	if (!file) return;
+	setAppState("Loading file...");
 	const bytes = await file.bytes();
 	loadPDF({ data: bytes });
 });

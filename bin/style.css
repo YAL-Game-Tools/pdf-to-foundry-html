@@ -113,6 +113,10 @@ section#config {
 	overflow: hidden;
 }
 
+#app-state[title] {
+	text-decoration: 1px dashed underline;
+}
+
 @font-face {
 	font-family: "Pathfinder2eActions";
 	src: url(lib/pathfinder-2e-actions.woff2) format("woff2");
