@@ -67,10 +67,15 @@ main#app {
 		height: 150px;
 		align-items: center;
 		justify-content: center;
+		cursor: pointer;
 		img, canvas {
 			max-width: 100%;
 			max-height: 100%;
-			cursor: pointer;
+		}
+		&:hover {
+			background: #899FC670;
+			outline: 1px solid black;
+			box-shadow: 0 0 0 1px white inset;
 		}
 	}
 }
@@ -79,6 +84,7 @@ main#app {
 	border-bottom: 1px dashed currentColor;
 }
 #page-images:not(:empty) {
+	padding: 2px;
 	margin-bottom: 1em;
 }
 #preview {

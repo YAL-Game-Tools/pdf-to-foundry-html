@@ -78,7 +78,6 @@ async function readPageImages() {
 		let canvas = document.createElement("canvas");
 		canvas.width = pdfImage.width;
 		canvas.height = pdfImage.height;
-		if (id) canvas.title = "" + id;
 		//console.log(pdfImage.data);
 		//
 		let ctx = canvas.getContext("2d");
@@ -90,7 +89,12 @@ async function readPageImages() {
 			ctx.drawImage(pdfImage.bitmap, 0, 0);
 		}
 		//
-		canvas.addEventListener("click", _ => {
+		var slot = document.createElement("div");
+		slot.classList.add("slot");
+		slot.append(canvas);
+		//
+		slot.title = `${id ?? "image"} (${canvas.width}x${canvas.height})`;
+		slot.addEventListener("click", _ => {
 			let format = document.getElementById("extract-image-format").value;
 			let quality = document.getElementById("extract-image-quality").valueAsNumber;
 			function then(blob) {
@@ -102,9 +106,6 @@ async function readPageImages() {
 			} else canvas.toBlob(then, mime);
 		});
 		//
-		var slot = document.createElement("div");
-		slot.classList.add("slot");
-		slot.append(canvas);
 		pageImageDiv.append(slot);
 	}
 	//
@@ -280,6 +281,7 @@ function loadPDF(params) {
 	let withImages = document.getElementById("extract-images").checked;
 	if (withImages) params.isOffscreenCanvasSupported = false;
 	setAppState("Reading PDF...");
+	params.wasmUrl = 'wasm/';
 	pdfjsLib.getDocument(params).promise.then(async(_pdf) => {
 		setAppStateDone("Loaded!");
 		showImagesButton.disabled = !withImages;
