@@ -30,9 +30,17 @@
 			<input type="checkbox" id="edge-auto" checked/>
 			Auto-detect
 		</label>
-		<label>
-			<input type="checkbox" id="edge-two-column" checked/>
-			Two columns
+		<label title="Enable 3-column detection (WIP)">
+			<input type="checkbox" id="edge-auto-three"/>
+			<span>3 columns*</span>
+		</label>
+		<label class="flex-wrap">
+			Columns
+			<select id="edge-column-count" style="flex-grow: 1">
+				<option value="1" selected>1</option>
+				<option value="2">2</option>
+				<option value="3">3</option>
+			</select>
 		</label>
 		<label for="edge-left">Left:</label>
 		<input  id="edge-left" type="number" value="10"/>

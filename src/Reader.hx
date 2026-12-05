@@ -1,3 +1,4 @@
+import js.html.SelectElement;
 import tools.FoundryHelper;
 import js.html.Element;
 import js.lib.RegExp;
@@ -66,7 +67,6 @@ class Reader {
 		var pageWidth = page.width;
 		var pageHeight = page.height;
 		//
-		var labelsByColumn = [[], []];
 		var allLabels = [];
 		function convertLabel(label:PDFLabel) {
 			var mtx = label.transform;
@@ -82,12 +82,19 @@ class Reader {
 		}
 		//
 		if (firstRender && getFieldFlag("auto")) {
-			var leftLabels = [], rightLabels = [];
+			var twoCol = [[], []];
+			var threeCol = [[], [], []];
+			var canThreeCol = getFieldFlag("auto-three");
 			for (label in textContent.items.map(convertLabel)) {
 				if (label.x < pageWidth * 0.4) {
-					leftLabels.push(label);
-				} else {
-					rightLabels.push(label);
+					twoCol[0].push(label);
+				} else twoCol[0].push(label);
+				if (canThreeCol) {
+					if (label.x < pageWidth * 0.3) {
+						threeCol[0].push(label);
+					} else if (label.x < pageWidth * 0.7) {
+						threeCol[1].push(label);
+					} else threeCol[2].push(label);
 				}
 			}
 			function findMostCommonX(labels:Array<{x:Float}>) {
@@ -100,10 +107,13 @@ class Reader {
 				}
 				return best.value;
 			}
+			var twoPos = twoCol.map(findMostCommonX);
+			var threePos = threeCol.map(findMostCommonX);
 			var leftPos = findMostCommonX(leftLabels);
 			var rightPos = findMostCommonX(rightLabels);
+			var columnCount:SelectElement = cast document.getElementById("edge-column-count");
 			if (leftPos != null && rightPos != null) {
-				setFieldFlag("two-column", true);
+				columnCount.value = "2";
 				var left = leftPos - 1;
 				var center = rightPos - 1;
 				var diff = center - left;
@@ -111,7 +121,7 @@ class Reader {
 				setEdgeValue("left", left / pageWidth);
 				setEdgeValue("right", 1 - right / pageWidth);
 			} else if (leftPos != null) {
-				setFieldFlag("two-column", false);
+				columnCount.value = "1";
 				setEdgeValue("left", (leftPos - 1) / pageWidth);
 				setEdgeValue("right", 0);
 			}
@@ -122,8 +132,9 @@ class Reader {
 		var edgeRight = pageWidth * (edgeX + 1 - getEdgeValue("right"));
 		var edgeTop = pageHeight * (getEdgeValue("top"));
 		var edgeBottom = pageHeight * (1 - getEdgeValue("bottom"));
-		var edgeTwoColumns = getFieldFlag("two-column");
-		var edgeCenter = edgeTwoColumns ? (edgeLeft + edgeRight) / 2 : edgeRight;
+		var edgeColumnCount = Math.round(getFieldValue("column-count"));
+		if (edgeColumnCount < 1) edgeColumnCount = 1;
+		//
 		firstTime = false;
 		//
 		ctx.save();
@@ -132,7 +143,16 @@ class Reader {
 		ctx.lineWidth = 2;
 		//
 		ctx.strokeRect(edgeLeft, edgeTop, edgeRight-edgeLeft, edgeBottom-edgeTop);
-		ctx.drawLine(edgeCenter, edgeTop, edgeCenter, edgeBottom);
+		var columns = [];
+		for (i in 0 ... edgeColumnCount) {
+			var left = edgeLeft + (edgeRight - edgeLeft) * (i / edgeColumnCount);
+			if (i > 0) ctx.drawLine(left, edgeTop, left, edgeBottom);
+			columns.push({
+				labels: [],
+				left: left,
+				right: edgeLeft + (edgeRight - edgeLeft) * ((i + 1) / edgeColumnCount),
+			});
+		}
 		//
 		for (raw in textContent.items) {
 			var label = convertLabel(raw);
@@ -147,16 +167,14 @@ class Reader {
 				continue;
 			}
 			
-			// overlapping center line? (e.g. portrait labels)
-			if (label.x < edgeCenter && label.right > edgeCenter) {
-				//drawRect(x, y, width, height);
-				//Console.log("Middle", label);
-				continue;
+			for (column in columns) {
+				if (label.x >= column.left && label.right <= column.right) {
+					ctx.strokeRect(label.x, label.y, label.width, label.height);
+					allLabels.push(label);
+					column.labels.push(label);
+					break;
+				}
 			}
-			
-			ctx.strokeRect(label.x, label.y, label.width, label.height);
-			allLabels.push(label);
-			labelsByColumn[label.right < edgeCenter ? 0 : 1].push(label);
 		}
 		//
 		var commonHeight = allLabels.findMostCommonEx((arr, add) -> {
@@ -182,7 +200,8 @@ class Reader {
 		
 		//
 		preview.innerHTML = "";
-		for (colID => labels in labelsByColumn) {
+		for (colID => column in columns) {
+			var labels = column.labels;
 			if (colID == 1) preview.append(document.createElement("hr"));
 			//
 			var lastY = -1.0;

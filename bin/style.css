@@ -113,7 +113,17 @@ section#config {
 	overflow: hidden;
 }
 
-#app-state[title] {
+.flex-wrap {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.3em;
+	> input,
+	> select {
+		flex-grow: 1;
+	}
+}
+
+#app-state[title], label[title] span {
 	text-decoration: 1px dashed underline;
 }
 
