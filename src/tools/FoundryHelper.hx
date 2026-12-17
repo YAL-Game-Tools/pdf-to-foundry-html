@@ -1,14 +1,16 @@
 package tools;
 
+import haxe.Constraints.Function;
+import js.html.Element;
 import js.html.Node;
 import js.lib.RegExp;
 import js.Browser.document;
 
+@:expose("FoundryHelper")
 class FoundryHelper {
-	static var rsWord = "\\S+";
-	static var rsSpace = "\\s+";
-	static var rxSkillCheck = (() -> {
+	static var rsSkills = (() -> {
 		var word = "\\S+";
+		var wordCap = "[A-Z]\\S*";
 		var space = "\\s+";
 		var skills = [
 			"Acrobatics",
@@ -18,7 +20,7 @@ class FoundryHelper {
 			"Deception",
 			"Diplomacy",
 			"Intimidation",
-			'(?:$word(?:$space$word)*?)${space}Lore', // [Cool][ Lore] / [The[ Coolest]][ Lore]
+			'(?:$wordCap(?:$space$wordCap){0,3}?)${space}Lore', // [Cool][ Lore] / [The[ Coolest]][ Lore]
 			"Medicine",
 			"Nature",
 			"Occultism",
@@ -28,10 +30,30 @@ class FoundryHelper {
 			"Society",
 			"Stealth",
 			"Survival",
-			"Thievery"
+			"Thievery",
+			// sf2e
+			"Computers",
+			"Piloting",
 		];
-		var skillsOpt = skills.join("|");
-		return new RegExp('DC$space(\\d+)$space($skillsOpt)', "g");
+		return skills.join("|");
+	})();
+	static var rxSkill = new RegExp("(" + rsSkills + ")", "g");
+	// ", or Performance"
+	static var rsOrSkill = (() -> {
+		var or = "or\\b";
+		var commaOr = ",\\s*or\\b";
+		return '(\\s*(?:,|$commaOr|$or)\\s*)($rsSkills)';
+	})();
+	static var rxOrSkill = new RegExp(rsOrSkill, "g");
+	//
+	static var rxSkillCheck = (() -> {
+		var word = "\\S+";
+		var space = "\\s+";
+		var or = "or\\b";
+		var commaOr = ",\\s*or\\b";
+		return new RegExp('DC$space(\\d+)$space($rsSkills)'
+			+ '($rsOrSkill)*'
+		, "g");
 	})();
 	static var rxSavingThrow = new RegExp("DC"
 		+ "\\s+(\\d+)"
@@ -46,10 +68,23 @@ class FoundryHelper {
 		"free-action",
 		"reaction",
 	].join("|") + ")]", "g");
+	static inline function replace(str:String, rx:RegExp, fn:Function):String {
+		return (cast str).replace(rx, fn);
+	}
 	public static function convertForFoundry(text:String) {
-		text = (cast text).replace(rxSkillCheck, (mt:String, dc:String, skill:String) -> {
-			var parts = [skill, 'dc:$dc'];
-			return '@Check[' + parts.join("|") + ']';
+		text = replace(text, rxSkillCheck, (mt:String, dc:String, skill:String, rest:String) -> {
+			inline function createCheck(skill:String) {
+				var parts = [skill, 'dc:$dc'];
+				return '@Check[' + parts.join("|") + ']';
+			}
+			var out = createCheck(skill);
+			if (rest != null) {
+				var matches:Array<RegExpMatch> = js.Syntax.code('[...{0}.matchAll({1})]', rest, rxOrSkill);
+				for (match in matches) {
+					out += match[1] + createCheck(match[2]);
+				}
+			}
+			return out;
 		});
 		text = (cast text).replace(rxSavingThrow, (mt:String, dc:String, basic:String, kind:String) -> {
 			var parts = [kind, 'dc:$dc'];

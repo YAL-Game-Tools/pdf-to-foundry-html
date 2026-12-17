@@ -1,3 +1,4 @@
+import js.html.Node;
 import js.html.SelectElement;
 import tools.FoundryHelper;
 import js.html.Element;
@@ -204,6 +205,17 @@ class Reader {
 			fontProps[style] = osh([name, bold, italic]);
 		}
 		
+		// helpers
+		function appendArray(e:Element, arr:Array<Node>) {
+			for (node in arr) e.append(node);
+		}
+		function flushTextParts_append(e:Element, parts:Array<String>) {
+			var text = parts.join("\n");
+			var nodes = FoundryHelper.convertForFoundry(text);
+			appendArray(e, nodes);
+			return [];
+		}
+		
 		//
 		preview.innerHTML = "";
 		for (colID => column in columns) {
@@ -218,6 +230,13 @@ class Reader {
 			//
 			var out:Element = document.createParagraphElement();
 			preview.append(out);
+			//
+			var textParts:Array<String> = [];
+			inline function flushTextParts() {
+				if (textParts.length > 0) {
+					textParts = flushTextParts_append(out, textParts);
+				}
+			}
 			//
 			for (label in labels) {
 				var text = label.text.trim();
@@ -240,6 +259,7 @@ class Reader {
 					|| isHeader != wasHeader // header starts/ends
 					|| isCommon != wasCommon && isIndented != null // new block with font change
 				) {
+					flushTextParts();
 					if (out.childNodes.length == 0) out.remove();
 					out = document.createElement(isHeader ? "h2" : "p");
 					preview.append(out);
@@ -261,31 +281,41 @@ class Reader {
 				if (forFoundry) {
 					nodes = FoundryHelper.convertForFoundry(text);
 				} else nodes = [document.createTextNode(text)];
-				inline function appendTo(out:Element) {
-					for (node in nodes) out.append(node);
+				inline function appendOrQueue() {
+					if (forFoundry) {
+						textParts.push(text);
+					} else out.append(text);
+				}
+				inline function appendTo(target:Element) {
+					if (forFoundry) {
+						appendArray(target, FoundryHelper.convertForFoundry(text));
+					} else target.append(text);
 				}
 				//
 				if (isHeader) {
 					// ignore formatting in headers
-					appendTo(out);
+					appendOrQueue();
 				} else if (isBold) {
+					flushTextParts();
 					var b = document.createElement("b");
 					appendTo(b);
 					out.append(b);
 				} else if (isItalic) {
+					flushTextParts();
 					var i = document.createElement("i");
 					appendTo(i);
 					out.append(i);
 				} else {
-					appendTo(out);
+					appendOrQueue();
 				}
 				//
 				lastY = label.y;
 				wasHeader = isHeader;
 				wasCommon = isCommon;
 				if (isIndented != null) wasIndented = isIndented;
-			}
-		}
+			} // for label in labels
+			flushTextParts();
+		} // for column in columns
 		
 		// add line breaks for readability:
 		var previewElements = [for (e in preview.children) e];
