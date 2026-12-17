@@ -1,18 +1,19 @@
 <!DOCTYPE html>
+<!-- BUILD_DATE -->
 <html><head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width">
 	<meta property="theme-color" content="#FFF037">
-	<link rel="stylesheet" href="style.css?t=AUTO_DATE"/>
+	<link rel="stylesheet" href="style.css?hash"/>
 	<title>YAL's PDF to Foundry Journal Converter</title>
 	<meta property="og:title" content="YAL's PF2e PDF to Foundry Journal Converter" />
 	<meta property="og:description" content="Grabs text (and images!) from Paizo PDFs for use in Foundry journals!" />
 </head><body>
-	<script src="lib/pdf.worker.mjs" type="module"></script>
-	<script src="lib/pdf.mjs" type="module"></script>
+	<script src="lib/pdf.worker.mjs?hash" type="module"></script>
+	<script src="lib/pdf.mjs?hash" type="module"></script>
 
-	<script src="script.js?t=AUTO_DATE"></script>
-	<script src="wrapper.mjs?t=AUTO_DATE" type="module"></script>
+	<script src="script.js?hash"></script>
+	<script src="wrapper.mjs?hash" type="module"></script>
 	
 	<form id="file-picker-form">
 		<input type="file" id="file-picker" accept=".pdf,application/pdf"/>
