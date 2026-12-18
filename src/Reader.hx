@@ -73,7 +73,7 @@ class Reader {
 			var mtx = label.transform;
 			var x = mtx.tx;
 			var y = pageHeight - mtx.ty - label.height;
-			return osh([x, y, label.width, label.height], {
+			return osh(x, y, label.width, label.height, {
 				text: label.str,
 				right: x + label.width,
 				bottom: y + label.height,
@@ -202,7 +202,7 @@ class Reader {
 			var name = font.name;
 			var bold = font.black ?? font.bold ?? rxBold.test(name);
 			var italic = font.italic ?? rxItalic.test(name);
-			fontProps[style] = osh([name, bold, italic]);
+			fontProps[style] = osh(name, bold, italic);
 		}
 		
 		// helpers

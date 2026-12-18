@@ -12,7 +12,7 @@ class ArrayCommon {
 			if (arr == null) {
 				arr = [value];
 				map.set(value, arr);
-				pairs.push(osh([ value, arr ]));
+				pairs.push(osh(value, arr));
 			} else arr.push(value);
 		}
 		fn(arr, add);
